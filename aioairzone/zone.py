@@ -37,6 +37,7 @@ from .const import (
     API_ECO_ADAPT,
     API_ERROR_LOW_BATTERY,
     API_ERRORS,
+    API_EXT_TEMP,
     API_FLOOR_DEMAND,
     API_HEAT_ANGLE,
     API_HEAT_DEMAND,
@@ -58,6 +59,7 @@ from .const import (
     API_SLEEP,
     API_SPEED,
     API_SPEEDS,
+    API_TEMP_RETURN,
     API_TEMP_STEP,
     API_UNITS,
     AZD_ABS_TEMP_MAX,
@@ -102,8 +104,10 @@ from .const import (
     AZD_SPEEDS,
     AZD_SYSTEM,
     AZD_TEMP,
+    AZD_TEMP_EXT,
     AZD_TEMP_MAX,
     AZD_TEMP_MIN,
+    AZD_TEMP_RET,
     AZD_TEMP_SET,
     AZD_TEMP_STEP,
     AZD_TEMP_UNIT,
@@ -181,6 +185,8 @@ class Zone(Entity):
         self.speeds: list[int] = []
         self.system_id: int = system_id
         self.system_zone_id: str = get_system_zone_id(system_id, zone_id)
+        self.temp_ext: float | None = None
+        self.temp_ret: float | None = None
         self.temp_set: float | None = None
 
         self.name: str = f"Airzone {self.get_system_zone_id()}"
@@ -337,6 +343,14 @@ class Zone(Entity):
                 self.temp_step = DEFAULT_TEMP_STEP_FAHRENHEIT
             else:
                 self.temp_step = DEFAULT_TEMP_STEP_CELSIUS
+
+        temp_ext = parse_float(zone_data.get(API_EXT_TEMP))
+        if temp_ext is not None:
+            self.temp_ext = temp_ext
+
+        temp_ret = parse_float(zone_data.get(API_TEMP_RETURN))
+        if temp_ret is not None:
+            self.temp_ret = temp_ret
 
     def update_mqtt(self, data: dict[str, Any]) -> None:
         """Perform Entity MQTT update."""
@@ -544,6 +558,12 @@ class Zone(Entity):
         if modes is not None:
             data[AZD_MODES] = modes
 
+        temp_ext = self.get_temp_ext()
+        if temp_ext is not None:
+            data[AZD_TEMP_EXT] = temp_ext
+        temp_ret = self.get_temp_ret()
+        if temp_ret is not None:
+            data[AZD_TEMP_RET] = temp_ret
         temp_set = self.get_temp_set()
         if temp_set is not None:
             data[AZD_TEMP_SET] = temp_set
@@ -890,6 +910,12 @@ class Zone(Entity):
         """Return zone temperature."""
         return round(self.temp, 2)
 
+    def get_temp_ext(self) -> float | None:
+        """Return zone exterior temperature."""
+        if self.temp_ext is not None:
+            return round(self.temp_ext, 1)
+        return None
+
     def get_temp_max(self) -> float:
         """Return zone maximum temperature."""
         return self.fix_max_temp(self.temp_max)
@@ -897,6 +923,12 @@ class Zone(Entity):
     def get_temp_min(self) -> float:
         """Return zone minimum temperature."""
         return self.fix_min_temp(self.temp_min)
+
+    def get_temp_ret(self) -> float | None:
+        """Return zone return temperature."""
+        if self.temp_ret is not None:
+            return round(self.temp_ret, 1)
+        return None
 
     def get_temp_set(self) -> float | None:
         """Return zone set temperature."""
