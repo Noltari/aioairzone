@@ -128,6 +128,8 @@ API_NO_FEEDBACK_PARAMS: Final[list[str]] = [
 ]
 API_RENAME_PARAMS: Final[dict[str, str]] = {
     "antiFreeze": API_ANTI_FREEZE,
+    "coldAngle": API_COLD_ANGLE,
+    "heatAngle": API_HEAT_ANGLE,
 }
 API_SYSTEM_PARAMS: Final[list[str]] = [
     API_Q_ADAPT,
