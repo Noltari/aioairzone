@@ -269,7 +269,7 @@ class AirzoneLocalApi:
 
             resp_json = resp.json()
 
-        _LOGGER.debug("aiohttp response: %s", resp_json)
+        _LOGGER.debug("http_quirks response: %s", resp_json)
         if resp.status != 200:
             if resp_json is not None:
                 resp_err = resp_json.get(API_ERRORS)
