@@ -10,47 +10,6 @@ from typing import Any
 from .const import MQTT_DEV_TYPES_HOT_WATER, MQTT_DEV_TYPES_SYSTEM, MQTT_DEV_TYPES_ZONE
 
 
-class EntityType(Enum):
-    """Airzone Entity type."""
-
-    HotWater = auto()
-    IAQ = auto()
-    System = auto()
-    Unknown = auto()
-    WebServer = auto()
-    Zone = auto()
-
-    @classmethod
-    def from_mqtt(cls, device_type: str | None) -> EntityType:
-        """Airzone MQTT device type to entity type."""
-        if device_type in MQTT_DEV_TYPES_HOT_WATER:
-            entity_type = EntityType.HotWater
-        elif device_type in MQTT_DEV_TYPES_SYSTEM:
-            entity_type = EntityType.System
-        elif device_type in MQTT_DEV_TYPES_ZONE:
-            entity_type = EntityType.Zone
-        else:
-            entity_type = EntityType.Unknown
-        return entity_type
-
-    def type_str(self) -> str:
-        """Convert entity type to string."""
-        type_str: str
-        if self.value == self.HotWater.value:
-            type_str = "dhw"
-        elif self.value == self.IAQ.value:
-            type_str = "iaq"
-        elif self.value == self.System.value:
-            type_str = "system"
-        elif self.value == self.WebServer.value:
-            type_str = "webserver"
-        elif self.value == self.Zone.value:
-            type_str = "zone"
-        else:
-            type_str = "unknown"
-        return type_str
-
-
 class AirzoneStages(IntEnum):
     """Airzone stages."""
 
@@ -107,6 +66,47 @@ class EcoAdapt(StrEnum):
         return cls.OFF
 
 
+class EntityType(Enum):
+    """Airzone Entity type."""
+
+    HotWater = auto()
+    IAQ = auto()
+    System = auto()
+    Unknown = auto()
+    WebServer = auto()
+    Zone = auto()
+
+    @classmethod
+    def from_mqtt(cls, device_type: str | None) -> EntityType:
+        """Airzone MQTT device type to entity type."""
+        if device_type in MQTT_DEV_TYPES_HOT_WATER:
+            entity_type = EntityType.HotWater
+        elif device_type in MQTT_DEV_TYPES_SYSTEM:
+            entity_type = EntityType.System
+        elif device_type in MQTT_DEV_TYPES_ZONE:
+            entity_type = EntityType.Zone
+        else:
+            entity_type = EntityType.Unknown
+        return entity_type
+
+    def type_str(self) -> str:
+        """Convert entity type to string."""
+        type_str: str
+        if self.value == self.HotWater.value:
+            type_str = "dhw"
+        elif self.value == self.IAQ.value:
+            type_str = "iaq"
+        elif self.value == self.System.value:
+            type_str = "system"
+        elif self.value == self.WebServer.value:
+            type_str = "webserver"
+        elif self.value == self.Zone.value:
+            type_str = "zone"
+        else:
+            type_str = "unknown"
+        return type_str
+
+
 class GrilleAngle(IntEnum):
     """Airzone grille angles."""
 
@@ -118,6 +118,20 @@ class GrilleAngle(IntEnum):
     @classmethod
     def _missing_(cls, value: Any) -> GrilleAngle:
         return cls.DEG_90
+
+
+class HotWaterOperation(IntEnum):
+    """Airzone Hot Water operations."""
+
+    UNKNOWN = -1
+
+    Off = 0
+    On = 1
+    Powerful = 2
+
+    @classmethod
+    def _missing_(cls, value: Any) -> HotWaterOperation:
+        return cls.UNKNOWN
 
 
 class OperationAction(IntEnum):
@@ -217,20 +231,6 @@ class OperationModeMqtt(IntEnum):
         else:
             local_mode = OperationMode.UNKNOWN
         return local_mode
-
-
-class HotWaterOperation(IntEnum):
-    """Airzone Hot Water operations."""
-
-    UNKNOWN = -1
-
-    Off = 0
-    On = 1
-    Powerful = 2
-
-    @classmethod
-    def _missing_(cls, value: Any) -> HotWaterOperation:
-        return cls.UNKNOWN
 
 
 class QAdapt(IntEnum):
