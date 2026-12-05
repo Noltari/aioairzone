@@ -64,7 +64,6 @@ from .const import (
     AZD_MQTT,
     AZD_SYSTEMS,
     AZD_SYSTEMS_NUM,
-    AZD_VERSION,
     AZD_WEBSERVER,
     AZD_ZONES,
     AZD_ZONES_NUM,
@@ -167,7 +166,6 @@ class AirzoneLocalApi:
         self.options = options
         self.systems: dict[int, System] = {}
         self.url = urlparse(options.url)
-        self.version: str | None = None
         self.webserver: WebServer = WebServer()
         self.zones: dict[str, Zone] = {}
 
@@ -397,9 +395,9 @@ class AirzoneLocalApi:
             version_data = await self.get_version()
             if version_data is None:
                 raise APIError("check_feature_version: empty API response")
-            version_str = version_data.get(API_VERSION)
+            self.webserver.update_version(version_data)
+            version_str = self.webserver.get_api_version()
             if version_str is not None:
-                self.version = version_str
                 self.http_quirks_needed = (
                     not AIOHTTP_COALESCE and Version(version_str) < HTTP_QUIRK_VERSION
                 )
@@ -928,9 +926,6 @@ class AirzoneLocalApi:
             for system_zone_id, zone in self.zones.items():
                 zones[system_zone_id] = zone.data()
             data[AZD_ZONES] = zones
-
-        if self.version is not None:
-            data[AZD_VERSION] = self.version
 
         return data
 

@@ -16,6 +16,7 @@ from .const import (
     API_CLOUD_CONNECTED,
     API_INTERFACE,
     API_MAC,
+    API_VERSION,
     API_WIFI,
     API_WIFI_CHANNEL,
     API_WIFI_QUALITY,
@@ -24,6 +25,7 @@ from .const import (
     API_WS_AZ,
     API_WS_FIRMWARE,
     API_WS_TYPE,
+    AZD_API_VERSION,
     AZD_CLOUD_CONNECTED,
     AZD_FIRMWARE,
     AZD_FULL_NAME,
@@ -44,6 +46,7 @@ class WebServer(Entity):
         """WebServer init."""
         super().__init__(EntityType.WebServer)
 
+        self.api_version: str | None = None
         self.cloud_connected: bool | None = None
         self.firmware: str | None = None
         self.interface: WebServerInterface | None = None
@@ -91,9 +94,19 @@ class WebServer(Entity):
         elif ws_type is not None:
             self.type = WebServerType.UNKNOWN
 
+    def update_version(self, data: dict[str, Any]) -> None:
+        """Update WebServer version."""
+        version = data.get(API_VERSION)
+        if version is not None:
+            self.api_version = version
+
     def data(self) -> dict[str, Any]:
-        """Return Airzone system data."""
+        """Return WebServer data."""
         data: dict[str, Any] = {}
+
+        api_version = self.get_api_version()
+        if api_version is not None:
+            data[AZD_API_VERSION] = api_version
 
         cloud_connected = self.get_cloud_connected()
         if cloud_connected is not None:
@@ -130,6 +143,10 @@ class WebServer(Entity):
             data[AZD_WIFI_RSSI] = wifi_rssi
 
         return data
+
+    def get_api_version(self) -> str | None:
+        """Return WebServer API version."""
+        return self.api_version
 
     def get_cloud_connected(self) -> bool | None:
         """Return WebServer cloud connection."""
