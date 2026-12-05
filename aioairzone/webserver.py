@@ -40,7 +40,7 @@ from .entity import Entity
 class WebServer(Entity):
     """Airzone WebServer."""
 
-    def __init__(self, data: dict[str, Any]):
+    def __init__(self) -> None:
         """WebServer init."""
         super().__init__(EntityType.WebServer)
 
@@ -52,8 +52,6 @@ class WebServer(Entity):
         self.wifi_channel: int | None = None
         self.wifi_quality: int | None = None
         self.wifi_rssi: int | None = None
-
-        self.update_data(data)
 
     def update_data(self, data: dict[str, Any]) -> None:
         """Update WebServer data."""

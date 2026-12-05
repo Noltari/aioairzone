@@ -168,7 +168,7 @@ class AirzoneLocalApi:
         self.systems: dict[int, System] = {}
         self.url = urlparse(options.url)
         self.version: str | None = None
-        self.webserver: WebServer | None = None
+        self.webserver: WebServer = WebServer()
         self.zones: dict[str, Zone] = {}
 
     def handle_empty_response(self, function: str, request: str) -> None:
@@ -336,13 +336,7 @@ class AirzoneLocalApi:
 
     def update_webserver(self, data: dict[str, Any]) -> None:
         """Gather WebServer data."""
-        if self.webserver is not None:
-            self.webserver.update_data(data)
-        else:
-            _webserver = WebServer(data)
-            entity_id = _webserver.get_entity_id()
-            self.entities[entity_id] = _webserver
-            self.webserver = _webserver
+        self.webserver.update_data(data)
 
     def check_dhw(self, dhw: dict[str, Any]) -> bool:
         """Check Airzone Domestic Hot Water validity."""
@@ -417,13 +411,14 @@ class AirzoneLocalApi:
     async def check_feature_webserver(self) -> None:
         """Check WebServer feature."""
         try:
-            self.webserver = None
             webserver = await self.get_webserver()
             if webserver is None:
                 raise APIError("check_feature_webserver: empty API response")
             if validate_mac_address(webserver.get(API_MAC)):
                 await self.set_api_feature(ApiFeature.WEBSERVER)
                 self.update_webserver(webserver)
+                entity_id = self.webserver.get_entity_id()
+                self.entities[entity_id] = self.webserver
         except InvalidMethod:
             pass
 
@@ -510,10 +505,7 @@ class AirzoneLocalApi:
         elif API_DATA not in response:
             raise InvalidHost(f"validate: {API_DATA} not in API response")
 
-        if self.webserver:
-            return self.webserver.get_mac()
-
-        return None
+        return self.webserver.get_mac()
 
     async def update(self) -> None:
         """Gather Airzone data."""
@@ -928,8 +920,7 @@ class AirzoneLocalApi:
                 systems[system_id] = system.data()
             data[AZD_SYSTEMS] = systems
 
-        if self.webserver is not None:
-            data[AZD_WEBSERVER] = self.webserver.data()
+        data[AZD_WEBSERVER] = self.webserver.data()
 
         data[AZD_ZONES_NUM] = self.num_zones()
         if len(self.zones) > 0:
