@@ -83,6 +83,16 @@ class AirzoneStages(IntEnum):
         return []
 
 
+class ApiFeature(IntEnum):
+    """Supported features of the Airzone Local API."""
+
+    HVAC = 0
+    SYSTEMS = 1
+    WEBSERVER = 2
+    HOT_WATER = 4
+    IAQ = 8
+
+
 class EcoAdapt(StrEnum):
     """Airzone Eco-Adapt."""
 

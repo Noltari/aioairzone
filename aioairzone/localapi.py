@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 from asyncio import Lock, Semaphore
 from dataclasses import dataclass
-from enum import IntEnum
 from json import JSONDecodeError
 import logging
 from typing import Any, cast
@@ -16,6 +15,7 @@ from aiohttp.client_reqrep import ClientResponse
 from packaging.version import Version
 
 from .common import (
+    ApiFeature,
     EntityType,
     get_system_zone_id,
     json_dumps,
@@ -119,16 +119,6 @@ from .webserver import WebServer
 from .zone import Zone
 
 _LOGGER = logging.getLogger(__name__)
-
-
-class ApiFeature(IntEnum):
-    """Supported features of the Airzone Local API."""
-
-    HVAC = 0
-    SYSTEMS = 1
-    WEBSERVER = 2
-    HOT_WATER = 4
-    IAQ = 8
 
 
 @dataclass
