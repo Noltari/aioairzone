@@ -59,7 +59,6 @@ from .const import (
     API_ZONE_PARAMS,
     AZD_HOT_WATER,
     AZD_IAQ_SENSORS,
-    AZD_MQTT,
     AZD_SYSTEMS,
     AZD_SYSTEMS_NUM,
     AZD_WEBSERVER,
@@ -567,7 +566,7 @@ class AirzoneLocalApi:
 
     def mqtt_update_online(self, update: AirzoneMqttUpdate) -> None:
         """Update MQTT online."""
-        self.mqtt.update_online(update)
+        self.webserver.update_mqtt_online(update)
 
         self.mqtt.event_online.set()
 
@@ -880,8 +879,6 @@ class AirzoneLocalApi:
             data[AZD_IAQ_SENSORS] = {
                 key: sensor.data() for key, sensor in self.iaq_sensors.items()
             }
-
-        data[AZD_MQTT] = self.mqtt.data()
 
         data[AZD_SYSTEMS_NUM] = self.num_systems()
         if len(self.systems) > 0:

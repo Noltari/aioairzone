@@ -6,12 +6,10 @@ from enum import Enum, IntEnum, auto
 from typing import Any
 
 from .const import (
-    AZD_ONLINE,
     MQTT_API_BODY,
     MQTT_API_CMD,
     MQTT_API_DESTINATION,
     MQTT_API_HEADERS,
-    MQTT_API_ONLINE,
     MQTT_API_REQ_ID,
     MQTT_API_TIMEOUT,
     MQTT_CMD_AZ_GET_STATUS,
@@ -100,7 +98,6 @@ class AirzoneMqtt:
         """Airzone MQTT init."""
         self.event_online = Event()
         self.event_status = Event()
-        self.online: bool = False
 
     def cmd_get_status(self, topic_pfx: str) -> tuple[str, dict[str, Any]]:
         """Return MQTT cmd get_status topic/payload."""
@@ -129,26 +126,6 @@ class AirzoneMqtt:
         }
 
         return topic, payload
-
-    def get_online(self) -> bool:
-        """Return MQTT online."""
-        return self.online
-
-    def update_online(self, update: AirzoneMqttUpdate) -> None:
-        """Perform MQTT online."""
-        data = update.data
-
-        online = data.get(MQTT_API_ONLINE)
-        if online is not None:
-            self.online = bool(online)
-
-    def data(self) -> dict[str, Any]:
-        """Return Airzone MQTT data."""
-        data: dict[str, Any] = {
-            AZD_ONLINE: self.get_online(),
-        }
-
-        return data
 
     async def await_event_online(self) -> None:
         """Await Online event."""

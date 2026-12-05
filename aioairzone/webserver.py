@@ -42,12 +42,15 @@ from .const import (
     AZD_INTERFACE,
     AZD_MAC,
     AZD_MODEL,
+    AZD_MQTT_ONLINE,
     AZD_WIFI_CHANNEL,
     AZD_WIFI_QUALITY,
     AZD_WIFI_RSSI,
     HTTP_QUIRK_VERSION,
+    MQTT_API_ONLINE,
 )
 from .entity import Entity
+from .mqtt import AirzoneMqttUpdate
 
 
 class WebServer(Entity):
@@ -66,6 +69,7 @@ class WebServer(Entity):
         self.http_quirks: bool = not AIOHTTP_COALESCE
         self.interface: WebServerInterface | None = None
         self.mac: str | None = None
+        self.mqtt_online: bool | None = None
         self.type: WebServerType | None = None
         self.wifi_channel: int | None = None
         self.wifi_quality: int | None = None
@@ -108,6 +112,14 @@ class WebServer(Entity):
             self.type = WebServerType.AIDOO
         elif ws_type is not None:
             self.type = WebServerType.UNKNOWN
+
+    def update_mqtt_online(self, update: AirzoneMqttUpdate) -> None:
+        """Update WebServer MQTT online."""
+        data = update.data
+
+        online = parse_bool(data.get(MQTT_API_ONLINE))
+        if online is not None:
+            self.mqtt_online = online
 
     def update_version(self, data: dict[str, Any]) -> None:
         """Update WebServer version."""
@@ -155,6 +167,10 @@ class WebServer(Entity):
         model = self.get_model()
         if model is not None:
             data[AZD_MODEL] = model
+
+        mqtt_online = self.get_mqtt_online()
+        if mqtt_online is not None:
+            data[AZD_MQTT_ONLINE] = mqtt_online
 
         wifi_channel = self.get_wifi_channel()
         if wifi_channel is not None:
@@ -207,6 +223,10 @@ class WebServer(Entity):
         if self.type:
             return str(self.type)
         return None
+
+    def get_mqtt_online(self) -> bool | None:
+        """Return WebServer MQTT online status."""
+        return self.mqtt_online
 
     def get_wifi_channel(self) -> int | None:
         """Return WebServer wifi channel."""
