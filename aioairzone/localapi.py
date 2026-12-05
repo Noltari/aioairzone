@@ -12,7 +12,6 @@ from urllib.parse import urlparse
 
 from aiohttp import ClientConnectorError, ClientSession, ClientTimeout
 from aiohttp.client_reqrep import ClientResponse
-from packaging.version import Version
 
 from .common import (
     ApiFeature,
@@ -24,7 +23,6 @@ from .common import (
     validate_mac_address,
 )
 from .const import (
-    AIOHTTP_COALESCE,
     API_ACS_MAX_TEMP,
     API_ACS_MIN_TEMP,
     API_ACS_ON,
@@ -70,7 +68,6 @@ from .const import (
     DEFAULT_SYSTEM_ID,
     HTTP_CALL_TIMEOUT,
     HTTP_MAX_REQUESTS,
-    HTTP_QUIRK_VERSION,
     MQTT_API_BODY,
     MQTT_API_DEVICE_ID,
     MQTT_API_DEVICE_TYPE,
@@ -85,7 +82,6 @@ from .const import (
     RAW_IAQ,
     RAW_INTEGRATION,
     RAW_MQTT,
-    RAW_QUIRKS,
     RAW_REASON,
     RAW_STATUS,
     RAW_SYSTEMS,
@@ -161,7 +157,6 @@ class AirzoneLocalApi:
         self.hotwater: HotWater | None = None
         self.http = AirzoneHttp()
         self.iaq_sensors: dict[str, IAQSensor] = {}
-        self.http_quirks_needed = not AIOHTTP_COALESCE
         self.mqtt = AirzoneMqtt()
         self.options = options
         self.systems: dict[int, System] = {}
@@ -200,10 +195,6 @@ class AirzoneLocalApi:
                 if val == API_ERROR_ZONE_ID_NOT_PROVIDED:
                     raise ZoneNotProvided(f"{key}: {val}")
                 raise APIError(f"{key}: {val}")
-
-    def http_quirks_enabled(self) -> bool:
-        """API expects HTTP headers + body on the same TCP segment."""
-        return self.http_quirks_needed
 
     async def aiohttp_request(
         self, method: str, path: str, data: Any | None = None
@@ -281,7 +272,7 @@ class AirzoneLocalApi:
         """Device HTTP request."""
         _LOGGER.debug("http_request: /%s (params=%s)", path, data)
 
-        if self.url.scheme == "http" and self.http_quirks_enabled():
+        if self.url.scheme == "http" and self.webserver.get_http_quirks():
             return await self.http_quirks_request(method, path, data)
         return await self.aiohttp_request(method, path, data)
 
@@ -396,13 +387,6 @@ class AirzoneLocalApi:
             if version_data is None:
                 raise APIError("check_feature_version: empty API response")
             self.webserver.update_version(version_data)
-            version_str = self.webserver.get_api_version()
-            if version_str is not None:
-                self.http_quirks_needed = (
-                    not AIOHTTP_COALESCE and Version(version_str) < HTTP_QUIRK_VERSION
-                )
-                async with self._api_raw_data_lock:
-                    self._api_raw_data[RAW_HTTP][RAW_QUIRKS] = self.http_quirks_needed
         except InvalidMethod:
             pass
 

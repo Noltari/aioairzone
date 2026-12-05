@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from packaging.version import Version
+
 from .common import (
     EntityType,
     WebServerInterface,
@@ -13,6 +15,7 @@ from .common import (
     parse_str,
 )
 from .const import (
+    AIOHTTP_COALESCE,
     API_CLOUD_CONNECTED,
     API_INTERFACE,
     API_MAC,
@@ -29,12 +32,14 @@ from .const import (
     AZD_CLOUD_CONNECTED,
     AZD_FIRMWARE,
     AZD_FULL_NAME,
+    AZD_HTTP_QUIRKS,
     AZD_INTERFACE,
     AZD_MAC,
     AZD_MODEL,
     AZD_WIFI_CHANNEL,
     AZD_WIFI_QUALITY,
     AZD_WIFI_RSSI,
+    HTTP_QUIRK_VERSION,
 )
 from .entity import Entity
 
@@ -49,6 +54,7 @@ class WebServer(Entity):
         self.api_version: str | None = None
         self.cloud_connected: bool | None = None
         self.firmware: str | None = None
+        self.http_quirks: bool = not AIOHTTP_COALESCE
         self.interface: WebServerInterface | None = None
         self.mac: str | None = None
         self.type: WebServerType | None = None
@@ -99,10 +105,15 @@ class WebServer(Entity):
         version = data.get(API_VERSION)
         if version is not None:
             self.api_version = version
+            self.http_quirks = (
+                not AIOHTTP_COALESCE and Version(version) < HTTP_QUIRK_VERSION
+            )
 
     def data(self) -> dict[str, Any]:
         """Return WebServer data."""
-        data: dict[str, Any] = {}
+        data: dict[str, Any] = {
+            AZD_HTTP_QUIRKS: self.get_http_quirks(),
+        }
 
         api_version = self.get_api_version()
         if api_version is not None:
@@ -161,6 +172,10 @@ class WebServer(Entity):
     def get_full_name(self) -> str | None:
         """Return full name."""
         return self.get_model()
+
+    def get_http_quirks(self) -> bool:
+        """Return WebServer HTTP quirks."""
+        return self.http_quirks
 
     def get_interface(self) -> WebServerInterface | None:
         """Return WebServer network interface."""
