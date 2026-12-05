@@ -61,21 +61,27 @@ class IAQSensor(Entity):
         co2 = parse_float(data.get(API_CO2_VALUE))
         if co2 is not None:
             self.co2 = co2
+
         iaq_index = parse_int(data.get(API_IAQ_INDEX))
         if iaq_index is not None:
             self.iaq_index = iaq_index
+
         iaq_score = parse_int(data.get(API_IAQ_SCORE))
         if iaq_score is not None:
             self.iaq_score = iaq_score
+
         pm2_5 = parse_float(data.get(API_PM2_5_VALUE))
         if pm2_5 is not None:
             self.pm2_5 = pm2_5
+
         pm10 = parse_float(data.get(API_PM10_VALUE))
         if pm10 is not None:
             self.pm10 = pm10
+
         pressure = parse_float(data.get(API_PRESSURE_VALUE))
         if pressure is not None:
             self.pressure = pressure
+
         tvoc = parse_float(data.get(API_TVOC_VALUE))
         if tvoc is not None:
             self.tvoc = tvoc
@@ -89,26 +95,51 @@ class IAQSensor(Entity):
             AZD_SYSTEM: self.get_system_id(),
         }
 
-        if self.co2 is not None:
-            data[AZD_CO2] = self.co2
-        if self.iaq_index is not None:
-            data[AZD_IAQ_INDEX] = self.iaq_index
-        if self.iaq_score is not None:
-            data[AZD_IAQ_SCORE] = self.iaq_score
-        if self.pm2_5 is not None:
-            data[AZD_PM2_5] = self.pm2_5
-        if self.pm10 is not None:
-            data[AZD_PM10] = self.pm10
-        if self.pressure is not None:
-            data[AZD_PRESSURE] = self.pressure
-        if self.tvoc is not None:
-            data[AZD_TVOC] = self.tvoc
+        co2 = self.get_co2()
+        if co2 is not None:
+            data[AZD_CO2] = co2
+
+        iaq_index = self.get_iaq_index()
+        if iaq_index is not None:
+            data[AZD_IAQ_INDEX] = iaq_index
+
+        iaq_score = self.get_iaq_score()
+        if iaq_score is not None:
+            data[AZD_IAQ_SCORE] = iaq_score
+
+        pm2_5 = self.get_pm2_5()
+        if pm2_5 is not None:
+            data[AZD_PM2_5] = pm2_5
+
+        pm10 = self.get_pm10()
+        if pm10 is not None:
+            data[AZD_PM10] = pm10
+
+        pressure = self.get_pressure()
+        if pressure is not None:
+            data[AZD_PRESSURE] = pressure
+
+        tvoc = self.get_tvoc()
+        if tvoc is not None:
+            data[AZD_TVOC] = tvoc
 
         return data
+
+    def get_co2(self) -> float | None:
+        """Return IAQ Sensor IAQ CO2."""
+        return self.co2
 
     def get_full_name(self) -> str:
         """Return IAQ Sensor full name."""
         return f"Airzone IAQ [{self.get_system_device()}] {self.get_name()}"
+
+    def get_iaq_index(self) -> int | None:
+        """Return IAQ Sensor IAQ index."""
+        return self.iaq_index
+
+    def get_iaq_score(self) -> int | None:
+        """Return IAQ Sensor IAQ score."""
+        return self.iaq_score
 
     def get_id(self) -> int:
         """Return IAQ Sensor ID."""
@@ -118,6 +149,18 @@ class IAQSensor(Entity):
         """Return IAQ Sensor name."""
         return self.name
 
+    def get_pm2_5(self) -> float | None:
+        """Return IAQ Sensor PM[2.5]."""
+        return self.pm10
+
+    def get_pm10(self) -> float | None:
+        """Return IAQ Sensor PM[10]."""
+        return self.pm10
+
+    def get_pressure(self) -> float | None:
+        """Return IAQ Sensor pressure."""
+        return self.pressure
+
     def get_system_device(self) -> str:
         """Return combined system and device ID."""
         return self.system_device
@@ -125,3 +168,7 @@ class IAQSensor(Entity):
     def get_system_id(self) -> int:
         """Return IAQ Sensor system ID."""
         return self.system_id
+
+    def get_tvoc(self) -> float | None:
+        """Return IAQ Sensor TVOC."""
+        return self.tvoc
