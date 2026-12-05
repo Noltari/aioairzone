@@ -137,7 +137,6 @@ class ConnectionOptions:
 
     url: str
     system_id: int = DEFAULT_SYSTEM_ID
-    http_quirks: bool = False
 
 
 class AirzoneLocalApi:
@@ -216,7 +215,7 @@ class AirzoneLocalApi:
 
     def http_quirks_enabled(self) -> bool:
         """API expects HTTP headers + body on the same TCP segment."""
-        return self.options.http_quirks or self.http_quirks_needed
+        return self.http_quirks_needed
 
     async def aiohttp_request(
         self, method: str, path: str, data: Any | None = None
