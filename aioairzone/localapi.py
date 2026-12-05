@@ -150,7 +150,7 @@ class AirzoneLocalApi:
         self._first_update: bool = True
         self._update_lock = Lock()
         self.aiohttp_session = aiohttp_session
-        self.api_features: int = ApiFeature.HVAC
+        self.api_features: int = ApiFeature.DEFAULT
         self.api_features_checked = False
         self.api_features_lock = Lock()
         self.entities: dict[str, Entity] = {}

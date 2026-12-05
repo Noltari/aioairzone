@@ -45,7 +45,7 @@ class AirzoneStages(IntEnum):
 class ApiFeature(IntEnum):
     """Supported features of the Airzone Local API."""
 
-    HVAC = 0
+    DEFAULT = 0
     SYSTEMS = 1
     WEBSERVER = 2
     HOT_WATER = 4
