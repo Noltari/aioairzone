@@ -150,9 +150,6 @@ class AirzoneLocalApi:
         self._first_update: bool = True
         self._update_lock = Lock()
         self.aiohttp_session = aiohttp_session
-        self.api_features: int = ApiFeature.DEFAULT
-        self.api_features_checked = False
-        self.api_features_lock = Lock()
         self.entities: dict[str, Entity] = {}
         self.hotwater: HotWater | None = None
         self.http = AirzoneHttp()
@@ -347,7 +344,7 @@ class AirzoneLocalApi:
             if dhw is None:
                 raise APIError("check_feature_dhw: empty API response")
             if self.check_dhw(dhw.get(API_DATA, {})):
-                await self.set_api_feature(ApiFeature.HOT_WATER)
+                await self.webserver.set_api_feature(ApiFeature.HOT_WATER)
                 if update:
                     self.update_dhw(dhw)
         except HotWaterNotAvailable, ZoneNotProvided:
@@ -361,7 +358,7 @@ class AirzoneLocalApi:
                 raise APIError("check_feature_iaq: empty API response")
             self.update_iaq(iaq)
             if self.iaq_sensors:
-                await self.set_api_feature(ApiFeature.IAQ)
+                await self.webserver.set_api_feature(ApiFeature.IAQ)
             if not update:
                 self.iaq_sensors = {}
         except IaqSensorNotAvailable, InvalidMethod, SystemNotAvailable:
@@ -374,7 +371,7 @@ class AirzoneLocalApi:
             if systems is None:
                 raise APIError("check_feature_systems: empty API response")
             if API_SYSTEMS in systems:
-                await self.set_api_feature(ApiFeature.SYSTEMS)
+                await self.webserver.set_api_feature(ApiFeature.SYSTEMS)
                 if update:
                     self.update_systems(systems)
         except SystemOutOfRange, ZoneNotProvided:
@@ -397,7 +394,7 @@ class AirzoneLocalApi:
             if webserver is None:
                 raise APIError("check_feature_webserver: empty API response")
             if validate_mac_address(webserver.get(API_MAC)):
-                await self.set_api_feature(ApiFeature.WEBSERVER)
+                await self.webserver.set_api_feature(ApiFeature.WEBSERVER)
                 self.update_webserver(webserver)
                 entity_id = self.webserver.get_entity_id()
                 self.entities[entity_id] = self.webserver
@@ -417,7 +414,7 @@ class AirzoneLocalApi:
         ]
         await asyncio.gather(*tasks)
 
-        self.api_features_checked = True
+        self.webserver.api_features_checked = True
 
     async def update_feature_dhw(self) -> None:
         """Update DHW feature."""
@@ -455,19 +452,19 @@ class AirzoneLocalApi:
         """Update Airzone features data."""
         tasks = []
 
-        if not self.api_features_checked:
+        if not self.webserver.api_features_checked:
             tasks += [asyncio.create_task(self.check_features(True))]
         else:
-            if self.api_feature(ApiFeature.HOT_WATER):
+            if self.webserver.get_api_feature(ApiFeature.HOT_WATER):
                 tasks += [asyncio.create_task(self.update_feature_dhw())]
 
-            if self.api_feature(ApiFeature.IAQ):
+            if self.webserver.get_api_feature(ApiFeature.IAQ):
                 tasks += [asyncio.create_task(self.update_feature_iaq())]
 
-            if self.api_feature(ApiFeature.SYSTEMS):
+            if self.webserver.get_api_feature(ApiFeature.SYSTEMS):
                 tasks += [asyncio.create_task(self.update_feature_systems())]
 
-            if self.api_feature(ApiFeature.WEBSERVER):
+            if self.webserver.get_api_feature(ApiFeature.WEBSERVER):
                 tasks += [asyncio.create_task(self.update_feature_webserver())]
 
         await asyncio.gather(*tasks)
@@ -752,11 +749,6 @@ class AirzoneLocalApi:
             params,
         )
 
-    async def set_api_feature(self, feature: int) -> None:
-        """Set API feature."""
-        async with self.api_features_lock:
-            self.api_features |= feature
-
     async def set_api_raw_data(self, key: str, data: dict[str, Any] | None) -> None:
         """Save API raw data if not empty."""
         if data is not None:
@@ -872,10 +864,6 @@ class AirzoneLocalApi:
                 system.set_param(key, value)
 
         return res
-
-    def api_feature(self, feature: int) -> bool:
-        """Get API feature."""
-        return bool(self.api_features & feature)
 
     def raw_data(self) -> dict[str, Any]:
         """Return raw Airzone API data."""

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from asyncio import Lock
 from typing import Any
 
 from packaging.version import Version
 
 from .common import (
+    ApiFeature,
     EntityType,
     WebServerInterface,
     WebServerType,
@@ -28,6 +30,10 @@ from .const import (
     API_WS_AZ,
     API_WS_FIRMWARE,
     API_WS_TYPE,
+    AZD_API_FEATURE_DHW,
+    AZD_API_FEATURE_IAQ,
+    AZD_API_FEATURE_SYSTEMS,
+    AZD_API_FEATURE_WEBSERVER,
     AZD_API_VERSION,
     AZD_CLOUD_CONNECTED,
     AZD_FIRMWARE,
@@ -51,6 +57,9 @@ class WebServer(Entity):
         """WebServer init."""
         super().__init__(EntityType.WebServer)
 
+        self.api_features: int = ApiFeature.DEFAULT
+        self.api_features_checked = False
+        self.api_features_lock = Lock()
         self.api_version: str | None = None
         self.cloud_connected: bool | None = None
         self.firmware: str | None = None
@@ -112,6 +121,10 @@ class WebServer(Entity):
     def data(self) -> dict[str, Any]:
         """Return WebServer data."""
         data: dict[str, Any] = {
+            AZD_API_FEATURE_DHW: self.get_api_feature(ApiFeature.HOT_WATER),
+            AZD_API_FEATURE_IAQ: self.get_api_feature(ApiFeature.IAQ),
+            AZD_API_FEATURE_SYSTEMS: self.get_api_feature(ApiFeature.SYSTEMS),
+            AZD_API_FEATURE_WEBSERVER: self.get_api_feature(ApiFeature.WEBSERVER),
             AZD_HTTP_QUIRKS: self.get_http_quirks(),
         }
 
@@ -154,6 +167,10 @@ class WebServer(Entity):
             data[AZD_WIFI_RSSI] = wifi_rssi
 
         return data
+
+    def get_api_feature(self, feature: ApiFeature) -> bool:
+        """Return WebServer API features."""
+        return bool(self.api_features & feature)
 
     def get_api_version(self) -> str | None:
         """Return WebServer API version."""
@@ -202,3 +219,8 @@ class WebServer(Entity):
     def get_wifi_rssi(self) -> int | None:
         """Return WebServer wifi RSSI."""
         return self.wifi_rssi
+
+    async def set_api_feature(self, feature: int) -> None:
+        """Set API feature."""
+        async with self.api_features_lock:
+            self.api_features |= feature
