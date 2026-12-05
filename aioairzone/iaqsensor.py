@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .common import EntityType, get_system_zone_id, parse_float, parse_int, parse_str
+from .common import EntityType, get_system_device, parse_float, parse_int, parse_str
 from .const import (
     API_CO2_VALUE,
     API_IAQ_INDEX,
@@ -15,6 +15,7 @@ from .const import (
     API_PRESSURE_VALUE,
     API_TVOC_VALUE,
     AZD_CO2,
+    AZD_FULL_NAME,
     AZD_IAQ_INDEX,
     AZD_IAQ_SCORE,
     AZD_ID,
@@ -35,15 +36,18 @@ class IAQSensor(Entity):
         """IAQ Sensor init."""
         super().__init__(EntityType.IAQ, system_id, sensor_id)
 
-        self.system_id = system_id
-        self.sensor_id = sensor_id
-        self.name: str = f"Airzone IAQ {system_id}:{sensor_id}"
+        system_device = get_system_device(system_id, sensor_id)
+
         self.co2: float | None = None
         self.iaq_index: int | None = None
         self.iaq_score: int | None = None
+        self.id: int = sensor_id
+        self.name: str = f"Airzone IAQ {system_device}"
         self.pm2_5: float | None = None
         self.pm10: float | None = None
         self.pressure: float | None = None
+        self.system_device: str = system_device
+        self.system_id: int = system_id
         self.tvoc: float | None = None
 
         self.update_data(data)
@@ -79,9 +83,10 @@ class IAQSensor(Entity):
     def data(self) -> dict[str, Any]:
         """Return Airzone IAQ Sensor data."""
         data: dict[str, Any] = {
-            AZD_ID: self.sensor_id,
+            AZD_FULL_NAME: self.get_full_name(),
+            AZD_ID: self.get_id(),
             AZD_NAME: self.get_name(),
-            AZD_SYSTEM: self.system_id,
+            AZD_SYSTEM: self.get_system_id(),
         }
 
         if self.co2 is not None:
@@ -101,18 +106,22 @@ class IAQSensor(Entity):
 
         return data
 
+    def get_full_name(self) -> str:
+        """Return IAQ Sensor full name."""
+        return f"Airzone IAQ [{self.get_system_device()}] {self.get_name()}"
+
     def get_id(self) -> int:
         """Return IAQ Sensor ID."""
-        return self.sensor_id
+        return self.id
 
     def get_name(self) -> str:
         """Return IAQ Sensor name."""
         return self.name
 
+    def get_system_device(self) -> str:
+        """Return combined system and device ID."""
+        return self.system_device
+
     def get_system_id(self) -> int:
         """Return IAQ Sensor system ID."""
         return self.system_id
-
-    def get_system_sensor_id(self) -> str:
-        """Return IAQ Sensor system and sensor IDs."""
-        return get_system_zone_id(self.system_id, self.sensor_id)

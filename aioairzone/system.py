@@ -270,7 +270,7 @@ class System(Entity):
             if len(self.masters) > 1:
                 _LOGGER.warning(
                     "multiple masters for %s -> %s",
-                    slave.get_system_zone_id(),
+                    slave.get_system_device(),
                     list(self.masters.keys()),
                 )
 

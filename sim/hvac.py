@@ -18,7 +18,7 @@ from aioairzone.common import (
     QAdapt,
     SystemType,
     TemperatureUnit,
-    get_system_zone_id,
+    get_system_device,
 )
 from aioairzone.const import (
     API_ACS_MAX_TEMP,
@@ -356,14 +356,14 @@ class AirzoneHVAC:
         self, name: str, system_id: int, zone_id: int, units: TemperatureUnit
     ) -> bool:
         """Local API HVAC add Zone."""
-        system_zone_id = get_system_zone_id(system_id, zone_id)
-        if system_zone_id not in self.zones:
+        system_device = get_system_device(system_id, zone_id)
+        if system_device not in self.zones:
             if system_id not in self.systems:
                 system = AirzoneSystem(system_id)
                 self.systems[system_id] = system
 
             zone = AirzoneZone(name, system_id, zone_id, units)
-            self.zones[system_zone_id] = zone
+            self.zones[system_device] = zone
 
             return True
         return False

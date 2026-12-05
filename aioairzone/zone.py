@@ -14,7 +14,7 @@ from .common import (
     OperationModeMqtt,
     SleepTimeout,
     TemperatureUnit,
-    get_system_zone_id,
+    get_system_device,
     parse_bool,
     parse_float,
     parse_int,
@@ -152,6 +152,8 @@ class Zone(Entity):
         """Zone init."""
         super().__init__(EntityType.Zone, system_id, zone_id)
 
+        system_device = get_system_device(system_id, zone_id)
+
         self.air_demand: bool | None = None
         self.anti_freeze: bool | None = None
         self.available: bool = True
@@ -179,17 +181,16 @@ class Zone(Entity):
         self.master_zone: int | None = None
         self.mode: OperationMode
         self.modes: list[OperationMode] = []
+        self.name: str = f"Airzone {system_device}"
         self.on: bool
         self.sleep: SleepTimeout | None = None
         self.speed: int | None = None
         self.speeds: list[int] = []
+        self.system_device: str = system_device
         self.system_id: int = system_id
-        self.system_zone_id: str = get_system_zone_id(system_id, zone_id)
         self.temp_ext: float | None = None
         self.temp_ret: float | None = None
         self.temp_set: float | None = None
-
-        self.name: str = f"Airzone {self.get_system_zone_id()}"
 
         self.update_data(zone_data)
 
@@ -794,7 +795,7 @@ class Zone(Entity):
 
     def get_full_name(self) -> str:
         """Return full name."""
-        return f"Airzone [{self.get_system_zone_id()}] {self.get_name()}"
+        return f"Airzone [{self.get_system_device()}] {self.get_name()}"
 
     def get_id(self) -> int:
         """Return zone ID."""
@@ -892,13 +893,13 @@ class Zone(Entity):
             return self.speeds
         return None
 
+    def get_system_device(self) -> str:
+        """Return combined system and device ID."""
+        return self.system_device
+
     def get_system_id(self) -> int | None:
         """Return system ID."""
         return self.system_id
-
-    def get_system_zone_id(self) -> str:
-        """Return combined system and zone ID."""
-        return self.system_zone_id
 
     def get_temp(self) -> float:
         """Return zone temperature."""

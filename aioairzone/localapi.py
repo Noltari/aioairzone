@@ -16,7 +16,7 @@ from aiohttp.client_reqrep import ClientResponse
 from .common import (
     ApiFeature,
     EntityType,
-    get_system_zone_id,
+    get_system_device,
     json_dumps,
     parse_int,
     parse_str,
@@ -297,14 +297,14 @@ class AirzoneLocalApi:
             system_id = int(sensor_data.get(API_SYSTEM_ID, 0))
             sensor_id = int(sensor_data.get(API_IAQ_SENSOR_ID, 0))
             if system_id > 0 and sensor_id > 0:
-                key = get_system_zone_id(system_id, sensor_id)
-                if key in self.iaq_sensors:
-                    self.iaq_sensors[key].update_data(sensor_data)
+                system_device = get_system_device(system_id, sensor_id)
+                if system_device in self.iaq_sensors:
+                    self.iaq_sensors[system_device].update_data(sensor_data)
                 else:
                     _iaq = IAQSensor(system_id, sensor_id, sensor_data)
                     entity_id = _iaq.get_entity_id()
                     self.entities[entity_id] = _iaq
-                    self.iaq_sensors[key] = _iaq
+                    self.iaq_sensors[system_device] = _iaq
 
     def update_systems(self, data: dict[str, Any] | None) -> None:
         """Gather Systems data."""
@@ -600,19 +600,19 @@ class AirzoneLocalApi:
 
                 zone_id = int(zone_data.get(API_ZONE_ID, 0))
                 if zone_id > 0:
-                    system_zone_id = get_system_zone_id(system_id, zone_id)
+                    system_device = get_system_device(system_id, zone_id)
 
-                    if system_zone_id not in self.zones:
+                    if system_device not in self.zones:
                         _zone = Zone(system_id, zone_id, zone_data)
                         entity_id = _zone.get_entity_id()
                         self.entities[entity_id] = _zone
-                        self.zones[system_zone_id] = _zone
+                        self.zones[system_device] = _zone
                         self.systems[system_id].add_zone(_zone)
                     else:
-                        self.zones[system_zone_id].update_data(zone_data)
+                        self.zones[system_device].update_data(zone_data)
 
                     self.update_system_from_zone(
-                        self.systems[system_id], self.zones[system_zone_id]
+                        self.systems[system_id], self.zones[system_device]
                     )
 
         self.update_slaves_from_masters()
@@ -632,7 +632,7 @@ class AirzoneLocalApi:
             for slave in system.slaves.values():
                 master = system.get_slave_master(slave)
                 if master is None:
-                    _LOGGER.error("no master for %s", slave.get_system_zone_id())
+                    _LOGGER.error("no master for %s", slave.get_system_device())
                     continue
                 modes = master.get_modes()
                 if len(modes) > 0:
@@ -906,10 +906,10 @@ class AirzoneLocalApi:
 
     def get_zone(self, system_id: int, zone_id: int) -> Zone:
         """Return Airzone zone."""
-        system_zone_id = get_system_zone_id(system_id, zone_id)
-        if system_zone_id not in self.zones:
-            raise InvalidZone(f"Zone {system_zone_id} not present")
-        return self.zones[system_zone_id]
+        system_device = get_system_device(system_id, zone_id)
+        if system_device not in self.zones:
+            raise InvalidZone(f"Zone {system_device} not present")
+        return self.zones[system_device]
 
     def num_systems(self) -> int:
         """Return number of systems."""

@@ -385,9 +385,9 @@ class WebServerType(IntEnum):
         return models[self.value]
 
 
-def get_system_zone_id(system_id: int, zone_id: int) -> str:
-    """Combine system and zone IDs."""
-    return f"{system_id}:{zone_id}"
+def get_system_device(system_id: int, device_id: int) -> str:
+    """Combine system and device IDs."""
+    return f"{system_id}:{device_id}"
 
 
 def json_dumps(data: Any) -> Any:
