@@ -451,9 +451,11 @@ class Zone(Entity):
             AZD_CONNECTED: self.get_connected(),
             AZD_DEMAND: self.get_demand(),
             AZD_DOUBLE_SET_POINT: self.get_double_set_point(),
+            AZD_FULL_NAME: self.get_full_name(),
             AZD_ID: self.get_id(),
             AZD_MASTER: self.get_master(),
             AZD_MODE: self.get_mode(),
+            AZD_MODES: self.get_modes(),
             AZD_NAME: self.get_name(),
             AZD_ON: self.get_on(),
             AZD_PROBLEMS: self.get_problems(),
@@ -479,10 +481,6 @@ class Zone(Entity):
         eco_adapt = self.get_eco_adapt()
         if eco_adapt is not None:
             data[AZD_ECO_ADAPT] = eco_adapt
-
-        full_name = self.get_full_name()
-        if full_name is not None:
-            data[AZD_FULL_NAME] = full_name
 
         humidity = self.get_humidity()
         if humidity is not None:
@@ -553,10 +551,6 @@ class Zone(Entity):
         master_zone = self.get_master_zone()
         if master_zone is not None:
             data[AZD_MASTER_ZONE] = master_zone
-
-        modes = self.get_modes()
-        if modes is not None:
-            data[AZD_MODES] = modes
 
         temp_ext = self.get_temp_ext()
         if temp_ext is not None:
