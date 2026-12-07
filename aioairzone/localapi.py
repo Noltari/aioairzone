@@ -10,7 +10,13 @@ import logging
 from typing import Any, cast
 from urllib.parse import urlparse
 
-from aiohttp import ClientConnectorError, ClientSession, ClientTimeout
+from aiohttp import (
+    ClientConnectorError,
+    ClientSession,
+    ClientTimeout,
+    ServerDisconnectedError,
+    ServerTimeoutError,
+)
 from aiohttp.client_reqrep import ClientResponse
 
 from .common import (
@@ -360,8 +366,18 @@ class AirzoneLocalApi:
                 await self.webserver.set_api_feature(ApiFeature.IAQ)
             if not update:
                 self.iaq_sensors = {}
-        except IaqSensorNotAvailable, InvalidMethod, SystemNotAvailable:
-            pass
+        except (
+            APIError,
+            IaqSensorNotAvailable,
+            InvalidMethod,
+            ServerDisconnectedError,
+            ServerTimeoutError,
+            SystemNotAvailable,
+            asyncio.TimeoutError,
+        ):
+            _LOGGER.debug(
+                "IAQ feature disabled: endpoint probe failed (API or transport error)"
+            )
 
     async def check_feature_systems(self, update: bool) -> None:
         """Check Systems feature."""
