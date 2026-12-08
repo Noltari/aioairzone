@@ -121,6 +121,7 @@ class ConnectionOptions:
 
     url: str
     system_id: int = DEFAULT_SYSTEM_ID
+    iaq_enable: bool = False
 
 
 class AirzoneLocalApi:
@@ -700,6 +701,8 @@ class AirzoneLocalApi:
         self, params: dict[str, Any] | None = None
     ) -> dict[str, Any] | None:
         """Return Airzone IAQ Sensors."""
+        if not self.options.iaq_enable:
+            raise IaqSensorNotAvailable("get_iaq: IAQ option disabled")
         if not params:
             params = {
                 API_SYSTEM_ID: self.options.system_id,
