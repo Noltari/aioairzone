@@ -148,7 +148,7 @@ from .thermostat import Thermostat
 class Zone(Entity):
     """Airzone Zone."""
 
-    def __init__(self, system_id: int, zone_id: int, zone_data: dict[str, Any]):
+    def __init__(self, system_id: int, zone_id: int, zone_data: dict[str, Any]) -> None:
         """Zone init."""
         super().__init__(EntityType.Zone, system_id, zone_id)
 
@@ -191,6 +191,7 @@ class Zone(Entity):
         self.temp_ext: float | None = None
         self.temp_ret: float | None = None
         self.temp_set: float | None = None
+        self.thermostat = Thermostat()
 
         self.update_data(zone_data)
 
@@ -208,7 +209,7 @@ class Zone(Entity):
         self.temp_min = float(zone_data[API_MIN_TEMP])
         self.temp_step: float | None = None
         self.temp_unit = TemperatureUnit(zone_data[API_UNITS])
-        self.thermostat = Thermostat(zone_data)
+        self.thermostat.update_data(zone_data)
 
         master_zone_id = parse_int(zone_data.get(API_MASTER_ZONE_ID))
         if master_zone_id is not None:

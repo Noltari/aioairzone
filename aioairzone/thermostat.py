@@ -21,7 +21,7 @@ LOW_BATTERY_VALUE: Final[int] = 35
 class Thermostat:
     """Airzone Thermostat."""
 
-    def __init__(self, data: dict[str, Any]):
+    def __init__(self) -> None:
         """Thermostat init."""
         self.battery: int | None = None
         self.firmware: str | None = None
@@ -29,6 +29,8 @@ class Thermostat:
         self.signal: int | None = None
         self.type: ThermostatType | None = None
 
+    def update_data(self, data: dict[str, Any]) -> None:
+        """Update Thermostat data."""
         thermos_battery = parse_int(data.get(API_BATTERY))
         if thermos_battery is not None:
             self.battery = thermos_battery
