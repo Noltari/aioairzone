@@ -4,7 +4,11 @@
       "systemID": 1,
       "zoneID": 1,
       "name": "zona01",
+      "thermos_type": 2,
+      "thermos_firmware": "3.52",
+      "thermos_radio": 0,
       "on": 1,
+      "double_sp": 0,
       "coolsetpoint": 25,
       "coolmaxtemp": 30,
       "coolmintemp": 18,
@@ -24,6 +28,15 @@
       "mode": 3,
       "speeds": 5,
       "speed": 2,
+      "speed_values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "speed_type": 0,
       "coldStages": 3,
       "coldStage": 2,
       "heatStages": 3,
@@ -62,6 +75,9 @@
           "Zone": "Zone without thermostat"
         },
         {
+          "Zone": "machineready_error"
+        },
+        {
           "Zone": "Low battery"
         },
         {
@@ -71,13 +87,25 @@
           "Zone": "Active dew protection"
         },
         {
+          "Zone": "F05-H"
+        },
+        {
+          "Zone": "F06-H"
+        },
+        {
+          "Zone": "F05-C"
+        },
+        {
+          "Zone": "F06-C"
+        },
+        {
           "system": "Error 9"
         },
         {
-          "system": "Error 11"
+          "system": "Error 13"
         },
         {
-          "system": "Error 13"
+          "system": "Error 11"
         },
         {
           "system": "Error 15"
@@ -86,10 +114,13 @@
           "system": "Error 16"
         },
         {
-          "system": "C09"
+          "system": "Error C09"
         },
         {
-          "system": "C11"
+          "system": "Error C11"
+        },
+        {
+          "system": "machineready_error"
         },
         {
           "system": "IU error IU4"
@@ -101,7 +132,7 @@
           "system": "Error IAQ4"
         },
         {
-          "zone": "Error IAQ2"
+          "Zone": "Error IAQ2"
         },
         {
           "Zone": "Error IAQ3"
@@ -116,7 +147,9 @@
       "slats_vertical": 2,
       "slats_horizontal": 3,
       "slats_vswing": 1,
-      "slats_hswing": 0
+      "slats_hswing": 0,
+      "antifreeze": 1,
+      "eco_adapt": "manual"
     }
   ]
 }
