@@ -10,6 +10,7 @@ from packaging.version import Version
 from .common import (
     ApiFeature,
     EntityType,
+    IaqSupport,
     WebServerInterface,
     WebServerType,
     parse_bool,
@@ -47,6 +48,8 @@ from .const import (
     AZD_WIFI_QUALITY,
     AZD_WIFI_RSSI,
     HTTP_QUIRK_VERSION,
+    IAQ_BROADCAST_VERSION,
+    IAQ_VERSION,
     MQTT_API_ONLINE,
 )
 from .entity import Entity
@@ -67,6 +70,7 @@ class WebServer(Entity):
         self.cloud_connected: bool | None = None
         self.firmware: str | None = None
         self.http_quirks: bool = not AIOHTTP_COALESCE
+        self.iaq_support: IaqSupport = IaqSupport.UNKNOWN
         self.interface: WebServerInterface | None = None
         self.mac: str | None = None
         self.mqtt_online: bool | None = None
@@ -123,12 +127,20 @@ class WebServer(Entity):
 
     def update_version(self, data: dict[str, Any]) -> None:
         """Update WebServer version."""
-        version = data.get(API_VERSION)
-        if version is not None:
-            self.api_version = version
-            self.http_quirks = (
-                not AIOHTTP_COALESCE and Version(version) < HTTP_QUIRK_VERSION
-            )
+        api_version = data.get(API_VERSION)
+        if api_version is not None:
+            self.api_version = api_version
+
+            version = Version(api_version)
+
+            self.http_quirks = not AIOHTTP_COALESCE and version < HTTP_QUIRK_VERSION
+
+            if version >= IAQ_BROADCAST_VERSION:
+                self.iaq_support = IaqSupport.BROADCAST
+            elif version >= IAQ_VERSION:
+                self.iaq_support = IaqSupport.SINGLE
+            else:
+                self.iaq_support = IaqSupport.NONE
 
     def data(self) -> dict[str, Any]:
         """Return WebServer data."""
@@ -209,6 +221,10 @@ class WebServer(Entity):
     def get_http_quirks(self) -> bool:
         """Return WebServer HTTP quirks."""
         return self.http_quirks
+
+    def get_iaq_support(self) -> IaqSupport:
+        """Return WebServer IAQ support."""
+        return self.iaq_support
 
     def get_interface(self) -> WebServerInterface | None:
         """Return WebServer network interface."""

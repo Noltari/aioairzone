@@ -16,6 +16,7 @@ from aiohttp.client_reqrep import ClientResponse
 from .common import (
     ApiFeature,
     EntityType,
+    IaqSupport,
     get_system_device,
     json_dumps,
     parse_int,
@@ -154,6 +155,7 @@ class AirzoneLocalApi:
         self.hotwater: HotWater | None = None
         self.http = AirzoneHttp()
         self.iaq_sensors: dict[str, IAQSensor] = {}
+        self.iaq_systems: dict[int, int] = {}
         self.mqtt = AirzoneMqtt()
         self.options = options
         self.systems: dict[int, System] = {}
@@ -286,9 +288,10 @@ class AirzoneLocalApi:
 
     def update_iaq(self, data: dict[str, Any]) -> None:
         """Gather IAQ Sensors data."""
-        if self.options.system_id == DEFAULT_SYSTEM_ID:
-            for system_data in data.get(API_SYSTEMS, []):
-                self.parse_iaq_sensors(system_data)
+        systems = data.get(API_SYSTEMS)
+        if systems is not None:
+            for system in systems:
+                self.parse_iaq_sensors(system)
         else:
             self.parse_iaq_sensors(data)
 
@@ -401,6 +404,24 @@ class AirzoneLocalApi:
         except InvalidMethod:
             pass
 
+    async def check_features_systems_iaq(self, update: bool) -> None:
+        """Check Systems and IAQ features."""
+        self.iaq_systems = {}
+        await self.check_feature_systems(update)
+
+        iaq_support = self.webserver.get_iaq_support()
+        if not iaq_support.valid():
+            return
+
+        for key, system in self.systems.items():
+            iaq_sensors = system.get_iaq_sensors() or 0
+            if iaq_sensors > 0:
+                self.iaq_systems[key] = iaq_sensors
+
+        if len(self.iaq_systems) > 0:
+            _LOGGER.debug("IAQ systems: %s", self.iaq_systems)
+            await self.check_feature_iaq(update)
+
     async def check_features(self, update: bool) -> None:
         """Check Airzone API features."""
         # Check version and toggle HTTP quirks first.
@@ -408,10 +429,24 @@ class AirzoneLocalApi:
 
         tasks = [
             asyncio.create_task(self.check_feature_webserver()),
-            asyncio.create_task(self.check_feature_systems(update)),
             asyncio.create_task(self.check_feature_dhw(update)),
-            asyncio.create_task(self.check_feature_iaq(update)),
         ]
+
+        iaq_support = self.webserver.get_iaq_support()
+        if iaq_support == IaqSupport.BROADCAST:
+            tasks += [
+                asyncio.create_task(self.check_feature_systems(update)),
+                asyncio.create_task(self.check_feature_iaq(update)),
+            ]
+        elif iaq_support == IaqSupport.SINGLE:
+            tasks += [
+                asyncio.create_task(self.check_features_systems_iaq(update)),
+            ]
+        else:
+            tasks += [
+                asyncio.create_task(self.check_feature_systems(update)),
+            ]
+
         await asyncio.gather(*tasks)
 
         self.webserver.api_features_checked = True
@@ -703,17 +738,44 @@ class AirzoneLocalApi:
         """Return Airzone IAQ Sensors."""
         if not self.options.iaq_enable:
             raise IaqSensorNotAvailable("get_iaq: IAQ option disabled")
+
         if not params:
             params = {
                 API_SYSTEM_ID: self.options.system_id,
                 API_IAQ_SENSOR_ID: 0,
             }
+
+        iaq_support = self.webserver.get_iaq_support()
+        if iaq_support == IaqSupport.SINGLE:
+            system_id = params.get(API_SYSTEM_ID)
+            if system_id == DEFAULT_SYSTEM_ID:
+                system_ovd: int | None = None
+
+                for key, value in self.iaq_systems.items():
+                    if value <= 0:
+                        continue
+
+                    system_ovd = key
+                    _LOGGER.debug(
+                        "get_iaq: override system %s -> %s",
+                        system_id,
+                        system_ovd,
+                    )
+                    break
+
+                if system_ovd is not None:
+                    params[API_SYSTEM_ID] = system_ovd
+                else:
+                    return None
+
         res = await self.http_request(
             "POST",
             f"{API_V1}/{API_IAQ}",
             params,
         )
+
         await self.set_api_raw_data(RAW_IAQ, res)
+
         return res
 
     async def get_integration(self) -> dict[str, Any] | None:
