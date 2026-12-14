@@ -262,6 +262,8 @@ ERROR_ZONE: Final[str] = "zone"
 HTTP_CALL_TIMEOUT: Final[int] = 10
 HTTP_MAX_REQUESTS: Final[int] = 1
 HTTP_QUIRK_VERSION: Final[Version] = Version("9.99")  # Fix version is still unknown
+IAQ_VERSION: Final[Version] = Version("1.71")
+IAQ_BROADCAST_VERSION: Final[Version] = Version("9.99")  # Fix version is still unknown
 
 MQTT_API_AIR_ACTIVE: Final[str] = "air_active"
 MQTT_API_BODY: Final[str] = "body"

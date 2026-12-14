@@ -134,6 +134,19 @@ class HotWaterOperation(IntEnum):
         return cls.UNKNOWN
 
 
+class IaqSupport(Enum):
+    """Airzone IAQ support."""
+
+    UNKNOWN = auto()
+    NONE = auto()
+    SINGLE = auto()
+    BROADCAST = auto()
+
+    def valid(self) -> bool:
+        """Check if IAQ is supported."""
+        return self.value in [self.BROADCAST.value, self.SINGLE.value]
+
+
 class OperationAction(IntEnum):
     """Airzone operation actions."""
 

@@ -16,6 +16,7 @@ from aiohttp.client_reqrep import ClientResponse
 from .common import (
     ApiFeature,
     EntityType,
+    IaqSupport,
     get_system_device,
     json_dumps,
     parse_int,
@@ -154,6 +155,7 @@ class AirzoneLocalApi:
         self.hotwater: HotWater | None = None
         self.http = AirzoneHttp()
         self.iaq_sensors: dict[str, IAQSensor] = {}
+        self.iaq_systems: dict[int, int] = {}
         self.mqtt = AirzoneMqtt()
         self.options = options
         self.systems: dict[int, System] = {}
@@ -350,12 +352,12 @@ class AirzoneLocalApi:
         except HotWaterNotAvailable, ZoneNotProvided:
             pass
 
-    async def check_feature_iaq(self, update: bool) -> None:
-        """Check IAQ Sensors feature."""
+    async def check_feature_iaq_broadcast(self, update: bool) -> None:
+        """Check IAQ Sensors broadcast feature."""
         try:
             iaq = await self.get_iaq()
             if iaq is None:
-                raise APIError("check_feature_iaq: empty API response")
+                raise APIError("check_feature_iaq_broadcast: empty API response")
             self.update_iaq(iaq)
             if self.iaq_sensors:
                 await self.webserver.set_api_feature(ApiFeature.IAQ)
@@ -363,6 +365,43 @@ class AirzoneLocalApi:
                 self.iaq_sensors = {}
         except IaqSensorNotAvailable, InvalidMethod, SystemNotAvailable:
             pass
+
+    async def check_feature_iaq_single_system(self, system: int) -> None:
+        """Check IAQ Sensors single system feature."""
+        try:
+            iaq = await self.get_iaq(
+                {
+                    API_SYSTEM_ID: system,
+                    API_IAQ_SENSOR_ID: 0,
+                },
+            )
+            if iaq is None:
+                raise APIError(
+                    f"check_feature_iaq_single_system[{system}]: empty API response"
+                )
+            self.parse_iaq_sensors(iaq)
+        except IaqSensorNotAvailable, InvalidMethod, SystemNotAvailable:
+            pass
+
+    async def check_feature_iaq_single(self, update: bool) -> None:
+        """Check IAQ Sensors single feature."""
+        tasks = []
+        for system in self.iaq_systems:
+            tasks += [asyncio.create_task(self.check_feature_iaq_single_system(system))]
+        await asyncio.gather(*tasks)
+
+        if self.iaq_sensors:
+            await self.webserver.set_api_feature(ApiFeature.IAQ)
+        if not update:
+            self.iaq_sensors = {}
+
+    async def check_feature_iaq(self, update: bool) -> None:
+        """Check IAQ Sensors feature."""
+        iaq_support = self.webserver.get_iaq_support()
+        if iaq_support == IaqSupport.BROADCAST:
+            await self.check_feature_iaq_broadcast(update)
+        elif iaq_support == IaqSupport.SINGLE:
+            await self.check_feature_iaq_single(update)
 
     async def check_feature_systems(self, update: bool) -> None:
         """Check Systems feature."""
@@ -401,6 +440,24 @@ class AirzoneLocalApi:
         except InvalidMethod:
             pass
 
+    async def check_features_systems_iaq(self, update: bool) -> None:
+        """Check Systems and IAQ features."""
+        self.iaq_systems = {}
+        await self.check_feature_systems(update)
+
+        iaq_support = self.webserver.get_iaq_support()
+        if not iaq_support.valid():
+            return
+
+        for key, system in self.systems.items():
+            iaq_sensors = system.get_iaq_sensors() or 0
+            if iaq_sensors > 0:
+                self.iaq_systems[key] = iaq_sensors
+
+        if len(self.iaq_systems) > 0:
+            _LOGGER.debug("IAQ systems: %s", self.iaq_systems)
+            await self.check_feature_iaq(update)
+
     async def check_features(self, update: bool) -> None:
         """Check Airzone API features."""
         # Check version and toggle HTTP quirks first.
@@ -408,9 +465,8 @@ class AirzoneLocalApi:
 
         tasks = [
             asyncio.create_task(self.check_feature_webserver()),
-            asyncio.create_task(self.check_feature_systems(update)),
+            asyncio.create_task(self.check_features_systems_iaq(update)),
             asyncio.create_task(self.check_feature_dhw(update)),
-            asyncio.create_task(self.check_feature_iaq(update)),
         ]
         await asyncio.gather(*tasks)
 
@@ -424,13 +480,43 @@ class AirzoneLocalApi:
         else:
             self.handle_empty_response("update_features", "DHW")
 
-    async def update_feature_iaq(self) -> None:
-        """Update IAQ Sensors feature."""
+    async def update_feature_iaq_broadcast(self) -> None:
+        """Update IAQ Sensors broadcast feature."""
         iaq = await self.get_iaq()
         if iaq is not None:
             self.update_iaq(iaq)
         else:
             self.handle_empty_response("update_features", "IAQ")
+
+    async def update_feature_iaq_single_system(self, system: int) -> None:
+        """Update IAQ Sensors single system feature."""
+        iaq = await self.get_iaq(
+            {
+                API_SYSTEM_ID: system,
+                API_IAQ_SENSOR_ID: 0,
+            },
+        )
+        if iaq is not None:
+            self.parse_iaq_sensors(iaq)
+        else:
+            self.handle_empty_response("update_features", "IAQ")
+
+    async def update_feature_iaq_single(self) -> None:
+        """Update IAQ Sensors single feature."""
+        tasks = []
+        for system in self.iaq_systems:
+            tasks += [
+                asyncio.create_task(self.update_feature_iaq_single_system(system))
+            ]
+        await asyncio.gather(*tasks)
+
+    async def update_feature_iaq(self) -> None:
+        """Check IAQ Sensors feature."""
+        iaq_support = self.webserver.get_iaq_support()
+        if iaq_support == IaqSupport.BROADCAST:
+            await self.update_feature_iaq_broadcast()
+        elif iaq_support == IaqSupport.SINGLE:
+            await self.update_feature_iaq_single()
 
     async def update_feature_systems(self) -> None:
         """Update Systems feature."""
