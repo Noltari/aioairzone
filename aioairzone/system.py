@@ -19,6 +19,7 @@ from .const import (
     API_ERRORS,
     API_MANUFACTURER,
     API_MC_CONNECTED,
+    API_NUM_AIRQSENSORS,
     API_POWER,
     API_Q_ADAPT,
     API_SYSTEM_FIRMWARE,
@@ -32,6 +33,7 @@ from .const import (
     AZD_ERRORS,
     AZD_FIRMWARE,
     AZD_FULL_NAME,
+    AZD_IAQ_SENSORS,
     AZD_ID,
     AZD_MANUFACTURER,
     AZD_MASTERS,
@@ -65,6 +67,7 @@ class System(Entity):
         self.errors: dict[int, list[str]] = {}
         self.id: int = system_id
         self.firmware: str | None = None
+        self.iaq_sensors: int | None = None
         self.manufacturer: str | None = None
         self.masters: dict[int, Zone] = {}
         self.q_adapt: QAdapt | None = None
@@ -119,6 +122,10 @@ class System(Entity):
         full_name = self.get_full_name()
         if full_name is not None:
             data[AZD_FULL_NAME] = full_name
+
+        iaq_sensors = self.get_iaq_sensors()
+        if iaq_sensors is not None:
+            data[AZD_IAQ_SENSORS] = iaq_sensors
 
         manufacturer = self.get_manufacturer()
         if manufacturer is not None:
@@ -214,6 +221,10 @@ class System(Entity):
     def get_full_name(self) -> str:
         """Return full name."""
         return f"Airzone [{self.get_id()}] System"
+
+    def get_iaq_sensors(self) -> int | None:
+        """Return system number of IAQ sensors."""
+        return self.iaq_sensors
 
     def get_manufacturer(self) -> str | None:
         """Return system manufacturer."""
@@ -334,6 +345,10 @@ class System(Entity):
             for error in errors:
                 for val in error.values():
                     self.add_error(0, val)
+
+        iaq_sensors = parse_int(data.get(API_NUM_AIRQSENSORS))
+        if iaq_sensors is not None:
+            self.iaq_sensors = iaq_sensors
 
         manufacturer = parse_str(data.get(API_MANUFACTURER))
         if manufacturer is not None:
