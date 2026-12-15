@@ -49,6 +49,7 @@ from .const import (
     API_MASTER_PARAMS,
     API_NO_FEEDBACK_PARAMS,
     API_RENAME_PARAMS,
+    API_ROUND_PARAMS,
     API_SYSTEM_ID,
     API_SYSTEM_PARAMS,
     API_SYSTEMS,
@@ -780,6 +781,13 @@ class AirzoneLocalApi:
 
     async def set_hvac_parameters(self, params: dict[str, Any]) -> dict[str, Any]:
         """Set Airzone HVAC parameters and handle response."""
+        for key, value in params.items():
+            if key in API_ROUND_PARAMS and isinstance(value, float):
+                rounded = round(value, 1)
+                if rounded.is_integer():
+                    _LOGGER.debug("set_hvac: force integer %s=%s", key, value)
+                    params[key] = int(value)
+
         res = await self.put_hvac(params)
 
         if res is None:

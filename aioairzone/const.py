@@ -131,6 +131,12 @@ API_RENAME_PARAMS: Final[dict[str, str]] = {
     "coldAngle": API_COLD_ANGLE,
     "heatAngle": API_HEAT_ANGLE,
 }
+API_ROUND_PARAMS: Final[list[str]] = [
+    API_ACS_SET_POINT,
+    API_COOL_SET_POINT,
+    API_HEAT_SET_POINT,
+    API_SET_POINT,
+]
 API_SYSTEM_PARAMS: Final[list[str]] = [
     API_Q_ADAPT,
 ]
