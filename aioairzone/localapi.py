@@ -667,7 +667,9 @@ class AirzoneLocalApi:
             for slave in system.slaves.values():
                 master = system.get_slave_master(slave)
                 if master is None:
-                    _LOGGER.error("no master for %s", slave.get_system_device())
+                    # KNX systems can control the mode without a master thermostat.
+                    if slave.get_master_zone() is not None:
+                        _LOGGER.error("no master for %s", slave.get_system_device())
                     continue
                 modes = master.get_modes()
                 if len(modes) > 0:
